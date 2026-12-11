@@ -11,6 +11,7 @@ tracemalloc.start(11)
 SP = " "
 TAB = "\t"
 NL = "\n"
+FNAMESEP = SP
 TitleAllowedChars = set(string.ascii_letters + string.digits + ".")
 TitleWordsN = 11
 YtdlOpts = {
@@ -34,7 +35,7 @@ def fmttime(t):
 def sanitize_filename(name:str):
     name2 = unidecode.unidecode(name)
     name2 = "".join(c if c in TitleAllowedChars else "." for c in name2)
-    name2 = ".".join(filter(None, name2.split("."))).strip(".")
+    name2 = FNAMESEP.join(filter(None, name2.split(SP))).strip(SP)
     #perr(f"DEBUG sanitize_filename name [{name2}]")
     return name2
 
@@ -73,12 +74,11 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             vdate = vinfo.get("upload_date", "nil-date")
             perr(f"DEBUG vid [{vid}] vdate [{vdate}]")
 
-            filename = f"{vid}..{vdate}.."
             vtitle = vinfo.get("title", "nil-title").strip()
-            vtitle = ".".join(vtitle.split()[:TitleWordsN])
-            filename = filename + sanitize_filename(vtitle) + ".."
+            vtitle = FNAMESEP.join(vtitle.split()[:TitleWordsN])
+            filename = f"{vid}" + FNAMESEP + f"{vdate}" + FNAMESEP + sanitize_filename(vtitle) + ".."
             vservice = vinfo.get("extractor_key", "nil-service")
-            if vservice != "Youtube": filename = f"{vservice}.." + filename
+            if vservice != "Youtube": filename = f"{vservice}" + FNAMESEP + filename
 
             if path.startswith("/info/"): filename += "json"
             elif path.startswith("/audio/"): filename += "m4a"
