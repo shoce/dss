@@ -77,7 +77,7 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
 
             vtitle = vinfo.get("title", "nil-title").strip()
             vtitle = FNAMESEP.join(vtitle.split()[:TitleWordsN])
-            filename = f"{vid}" + FNAMESEP + f"{vdate}" + FNAMESEP + sanitize_filename(vtitle)
+            filename = f"{vid}" + "/" + f"{vdate}" + FNAMESEP + sanitize_filename(vtitle)
             vservice = vinfo.get("extractor_key", "nil-service")
             if vservice != "Youtube": filename = f"{vservice}" + FNAMESEP + filename
 
@@ -185,15 +185,25 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             filename = urlpath.removeprefix("/downloads/")
             filename = urllib.parse.unquote(filename)
             perr(f"DEBUG filename [{filename}]")
-            if "/" in filename: return self.send_response_err(f"HAHA nice try", status=404)
+            if filename.startswith(("/", "../")):
+                return self.send_response_err(f"HAHA nice try", status=404)
 
             if not filename:
-                ff = []; ffsize = 0
-                for f in os.scandir(DownloadsDir):
-                    if not f.is_file(): continue
-                    fstat = f.stat()
-                    ff.append((f.name, fstat.st_size, fstat.st_mtime, fstat.st_atime))
-                    ffsize += fstat.st_size
+                def scandir(rootdir):
+                    ff = []; ffsize = 0;
+                    for f in os.scandir(rootdir):
+                        if f.is_dir(follow_symlinks=False):
+                            ff2, ffsize2 = scandir(f.path)
+                            ff.extend(ff2)
+                            ffsize += ffsize2
+                        if not f.is_file(follow_symlinks=False):
+                            continue
+                        fstat = f.stat(follow_symlinks=False)
+                        fpath = os.path.relpath(f.path, DownloadsDir)
+                        ff.append((fpath, fstat.st_size, fstat.st_mtime, fstat.st_atime))
+                        ffsize += fstat.st_size
+                    return ff, ffsize
+                ff, ffsize = scandir(DownloadsDir)
                 perr(f"DEBUG DownloadsDir [{DownloadsDir}] size <{fmtsize(ffsize)}> DownloadsDirCleanEnabled <{DownloadsDirCleanEnabled}> DownloadsDirMaxSize <{fmtsize(DownloadsDirMaxSize)}>")
                 if DownloadsDirCleanEnabled and DownloadsDirMaxSize>0 and ffsize>DownloadsDirMaxSize:
                     ff.sort(key=lambda x: x[3])
