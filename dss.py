@@ -13,7 +13,8 @@ SP = " "
 TAB = "\t"
 NL = "\n"
 FNAMESEP = SP
-TitleAllowedChars = set(string.ascii_letters + string.digits + "." + SP)
+TitleAllowedChars = set(string.ascii_letters + string.digits + ".,_" + "-+" + SP)
+TitleCharReplacement = "-"
 TitleWordsN = 11
 YtdlOpts = {
     "quiet": False,
@@ -35,8 +36,8 @@ def fmttime(t):
     return lt.strftime(TimeFormatDef) + ("-" if lt.utcoffset().total_seconds() else "+")
 def sanitize_filename(name:str):
     name2 = unidecode.unidecode(name)
-    name2 = "".join(c if c in TitleAllowedChars else "." for c in name2)
-    name2 = FNAMESEP.join(filter(None, name2.split(SP))).strip(SP)
+    name2 = "".join(c if c in TitleAllowedChars else TitleCharReplacement for c in name2)
+    name2 = FNAMESEP.join(filter(None, name2.split(SP))).strip(FNAMESSEP)
     #perr(f"DEBUG sanitize_filename name [{name2}]")
     return name2
 
