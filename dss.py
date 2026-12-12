@@ -189,21 +189,21 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
                 return self.send_response_err(f"HAHA nice try", status=404)
 
             if not filename:
-                def scandir(rootdir):
+                def scandir(rootdir, stripdir):
                     ff = []; ffsize = 0;
                     for f in os.scandir(rootdir):
                         if f.is_dir(follow_symlinks=False):
-                            ff2, ffsize2 = scandir(f.path)
+                            ff2, ffsize2 = scandir(f.path, stripdir)
                             ff.extend(ff2)
                             ffsize += ffsize2
                         if not f.is_file(follow_symlinks=False):
                             continue
                         fstat = f.stat(follow_symlinks=False)
-                        fpath = os.path.relpath(f.path, DownloadsDir)
+                        fpath = os.path.relpath(f.path, stripdir)
                         ff.append((fpath, fstat.st_size, fstat.st_mtime, fstat.st_atime))
                         ffsize += fstat.st_size
                     return ff, ffsize
-                ff, ffsize = scandir(DownloadsDir)
+                ff, ffsize = scandir(DownloadsDir, DownloadsDir)
                 perr(f"DEBUG DownloadsDir [{DownloadsDir}] size <{fmtsize(ffsize)}> DownloadsDirCleanEnabled <{DownloadsDirCleanEnabled}> DownloadsDirMaxSize <{fmtsize(DownloadsDirMaxSize)}>")
                 if DownloadsDirCleanEnabled and DownloadsDirMaxSize>0 and ffsize>DownloadsDirMaxSize:
                     ff.sort(key=lambda x: x[3])
