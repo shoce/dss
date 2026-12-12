@@ -1,4 +1,5 @@
 # python3 -m py_compile dss.py
+#python3	-m	py_compile	dss.py
 # TODO separate golang server for thumbs, downloads and cleaning
 # https://github.com/yt-dlp/yt-dlp
 # TODO download progress reporting https://www.mintlify.wiki/yt-dlp/yt-dlp/api/youtubedl-class#add_progress_hook 
@@ -52,14 +53,13 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
 
-        url = urllib.parse.urlparse(self.path)
-        url.path = urllib.parse.unquote(url.path)
-        perr(f"DEBUG GET [{url.path}]")
+        urlpath = urllib.parse.urlparse(self.path).path
+        perr(f"DEBUG GET [{urlpath}]")
 
         urlpaths = ("/info/", "/audio/", "/video/", "/videomax/", "/thumb/")
-        if url.path.startswith(urlpaths):
+        if urlpath.startswith(urlpaths):
 
-            vurl = url.path
+            vurl = urlpath
             for p in urlpaths: vurl = vurl.removeprefix(p)
             if not vurl: return self.send_response_err(f"ERROR video url missing", status=400)
             vurl = "https://" + vurl
@@ -82,18 +82,19 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if vservice != "Youtube": filename = f"{vservice}" + FNAMESEP + filename
 
             filename += ".."
-            if url.path.startswith("/info/"): filename += "json"
-            elif url.path.startswith("/audio/"): filename += "m4a"
-            elif url.path.startswith("/video/"): filename += "mp4"
-            elif url.path.startswith("/videomax/"): filename += "max.mp4"
-            elif url.path.startswith("/thumb/"): filename += "jpeg"
+            if urlpath.startswith("/info/"): filename += "json"
+            elif urlpath.startswith("/audio/"): filename += "m4a"
+            elif urlpath.startswith("/video/"): filename += "mp4"
+            elif urlpath.startswith("/videomax/"): filename += "max.mp4"
+            elif urlpath.startswith("/thumb/"): filename += "jpeg"
+
             perr(f"DEBUG filename [{filename}]")
             filepath = os.path.join(DownloadsDir, filename)
             perr(f"DEBUG filepath [{filepath}]")
             if os.path.isfile(filepath): return self.send_response_redirect(f"/downloads/{filename}")
 
 
-        if url.path.startswith("/info/"):
+        if urlpath.startswith("/info/"):
             
             vinfo["formats"][0]["fragments"] = list( vinfo["formats"][0]["fragments"] )
             respbody = json.dumps(vinfo, indent=TAB, ensure_ascii=False) + NL
@@ -106,7 +107,7 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if os.path.isfile(filepath): self.send_response_redirect(f"/downloads/{filename}")
             else: self.send_response_err(f"ERROR file [{filename}] not found", status=500)
 
-        elif url.path.startswith("/audio/"):
+        elif urlpath.startswith("/audio/"):
 
             ytdlopts = YtdlOpts | {
                 "format": YtAudioFormat,
@@ -123,7 +124,7 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if os.path.isfile(filepath): self.send_response_redirect(f"/downloads/{filename}")
             else: self.send_response_err(f"ERROR file [{filename}] not found", status=500)
 
-        elif url.path.startswith("/video/"):
+        elif urlpath.startswith("/video/"):
 
             ytdlopts = YtdlOpts | {
                 "format": YtVideoFormat,
@@ -136,7 +137,7 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if os.path.isfile(filepath): self.send_response_redirect(f"/downloads/{filename}")
             else: self.send_response_err(f"ERROR file [{filename}] not found", status=500)
 
-        elif url.path.startswith("/videomax/"):
+        elif urlpath.startswith("/videomax/"):
 
             ytdlopts = YtdlOpts | {
                 "format": YtVideoMaxFormat,
@@ -149,7 +150,7 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if os.path.isfile(filepath): self.send_response_redirect(f"/downloads/{filename}")
             else: self.send_response_err(f"ERROR file [{filename}] not found", status=500)
 
-        elif url.path.startswith("/thumb/"):
+        elif urlpath.startswith("/thumb/"):
 
             vthumburl = ""
             vthumbheight = 0
@@ -179,9 +180,11 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if os.path.isfile(filepath): self.send_response_redirect(f"/downloads/{filename}")
             else: self.send_response_err(f"ERROR file [{filename}] not found", status=500)
 
-        elif url.path.startswith("/downloads/"):
+        elif urlpath.startswith("/downloads/"):
 
-            filename = url.path.removeprefix("/downloads/")
+            filename = urlpath.removeprefix("/downloads/")
+            filename = urllib.parse.unquote(filename)
+            perr(f"DEBUG filename [{filename}]")
             if "/" in filename: return self.send_response_err(f"HAHA nice try", status=404)
 
             if not filename:
@@ -243,7 +246,7 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             except ConnectionResetError as err: perr(f"ERROR serve file {err}")
             except Exception as err: return self.send_response_err(f"ERROR serve file {err}", status=500)
 
-        elif url.path == "/mem/":
+        elif urlpath == "/mem/":
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
             self.end_headers()
