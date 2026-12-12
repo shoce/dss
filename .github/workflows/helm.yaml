@@ -1,12 +1,9 @@
 # https://github.com/bsord/helm-push
 # https://docs.github.com/en/actions/learn-github-actions/contexts
-
 name: "helm"
-
 permissions:
   contents: "write"
   packages: "write"
-
 on:
   push:
     branches:
@@ -14,23 +11,18 @@ on:
     paths:
       - "helm/**"
       - ".github/workflows/helm.yaml"
-
 jobs:
   build-push:
     runs-on: "ubuntu-latest"
     steps:
-
       - uses: "shoce/action-version@v1"
-
       - uses: "shoce/action-checkout@v1"
-
       - name: "chart version"
         run: |
-          sed -i -e "s/__VERSION__/$VERSION/g" helm/Chart.yaml
+          yq -i '.version="$VERSION"' helm/Chart.yaml
           cat helm/Chart.yaml
           HELM_CHART_NAME=$( yq .name helm/Chart.yaml )
           echo "HELM_CHART_NAME=$HELM_CHART_NAME" >> $GITHUB_ENV
-
       - uses: "bsord/helm-push@v4"
         with:
           useOCIRegistry: true
@@ -39,11 +31,9 @@ jobs:
           access-token: "${{secrets.GITHUB_TOKEN}}"
           force: true
           chart-folder: "helm"
-
       - uses: "shoce/action-git-tag@v1"
         env:
           VERSION: "helm-${{env.VERSION}}"
-
       - uses: "actions/delete-package-versions@v5"
         with:
           package-name: "${{github.event.repository.name}}/${{env.HELM_CHART_NAME}}"
