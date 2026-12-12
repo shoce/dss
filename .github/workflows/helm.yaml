@@ -19,7 +19,7 @@ jobs:
       - uses: "shoce/action-checkout@v1"
       - name: "chart version"
         run: |
-          yq -i '.version="$VERSION"' helm/Chart.yaml
+          yq -i '.version="'$VERSION'"' helm/Chart.yaml
           cat helm/Chart.yaml
           HELM_CHART_NAME=$( yq .name helm/Chart.yaml )
           echo "HELM_CHART_NAME=$HELM_CHART_NAME" >> $GITHUB_ENV
