@@ -12,7 +12,7 @@ SP = " "
 TAB = "\t"
 NL = "\n"
 FNAMESEP = SP
-TitleAllowedChars = set(string.ascii_letters + string.digits + ".")
+TitleAllowedChars = set(string.ascii_letters + string.digits + "." + SP)
 TitleWordsN = 11
 YtdlOpts = {
     "quiet": False,
@@ -76,10 +76,11 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
 
             vtitle = vinfo.get("title", "nil-title").strip()
             vtitle = FNAMESEP.join(vtitle.split()[:TitleWordsN])
-            filename = f"{vid}" + FNAMESEP + f"{vdate}" + FNAMESEP + sanitize_filename(vtitle) + ".."
+            filename = f"{vid}" + FNAMESEP + f"{vdate}" + FNAMESEP + sanitize_filename(vtitle)
             vservice = vinfo.get("extractor_key", "nil-service")
             if vservice != "Youtube": filename = f"{vservice}" + FNAMESEP + filename
 
+            filename += ".."
             if path.startswith("/info/"): filename += "json"
             elif path.startswith("/audio/"): filename += "m4a"
             elif path.startswith("/video/"): filename += "mp4"
