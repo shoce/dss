@@ -100,6 +100,8 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             respbody = json.dumps(vinfo, indent=TAB, ensure_ascii=False) + NL
             respbody = respbody.encode("utf-8")
             try:
+                dirpath = os.path.dirname(filepath)
+                if dirpath: os.makedirs(dirpath, exist_ok=True)
                 with open(filepath, "wb") as f:
                     f.write(respbody)
             except OSError as open_write_err: return self.send_response_err(f"ERROR {open_write_err}", status=500)
@@ -169,12 +171,15 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             if not vthumburl: self.send_response_err(f"ERROR vthumburl empty", status=500)
 
             try:
-                with urllib.request.urlopen(vthumburl) as vthumbr, open(filepath, "wb") as filew:
+                vthumbr = urllib.request.urlopen(vthumburl)
+                dirpath = os.path.dirname(filepath)
+                if dirpath: os.makedirs(dirpath, exist_ok=True)
+                with open(filepath, "wb") as f:
                     while True:
                         chunk = vthumbr.read(ReadBufferSize)
                         if not chunk:
                             break
-                        filew.write(chunk)
+                        f.write(chunk)
             except Exception as url_file_copy_err: return self.send_response_err(f"ERROR {url_file_copy_err}", status=500)
 
             if os.path.isfile(filepath): self.send_response_redirect(f"/downloads/{filename}")
