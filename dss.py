@@ -16,6 +16,7 @@ FNAMESEP = SP
 TitleAllowedChars = set(string.ascii_letters + string.digits + ".,_" + "-+" + SP)
 TitleCharReplacement = "-"
 TitleWordsN = 11
+TitleCharsMax = 111
 YtdlOpts = {
     "quiet": False,
     "js_runtimes": { "deno": { "path": "./deno" } },
@@ -37,7 +38,7 @@ def fmttime(t):
 def sanitize_filename(name:str):
     name2 = unidecode.unidecode(name)
     name2 = "".join(c if c in TitleAllowedChars else TitleCharReplacement for c in name2)
-    name2 = FNAMESEP.join(filter(None, name2.split(SP))).strip(FNAMESSEP)
+    name2 = FNAMESEP.join(filter(None, name2.split(SP))).strip(FNAMESEP)
     #perr(f"DEBUG sanitize_filename name [{name2}]")
     return name2
 
@@ -72,15 +73,20 @@ class DSSHandler(http.server.BaseHTTPRequestHandler):
             try: vinfo = yt_dlp.YoutubeDL(ytdlopts).extract_info(vurl, download=False)
             except Exception as err: return self.send_response_err(f"ERROR {err}", status=500)
 
-            vid = vinfo.get("id", "nil-id")
-            vdate = vinfo.get("upload_date", "nil-date")
-            perr(f"DEBUG vid [{vid}] vdate [{vdate}]")
-
-            vtitle = vinfo.get("title", "nil-title").strip()
+            vservice = vinfo.get("extractor_key") or "nil-service"
+            vservice = sanitize_filename(vservice)
+            vid = vinfo.get("id") or "nil-id"
+            vid = sanitize_filename(vid)
+            vdate = vinfo.get("upload_date") or vinfo.get("release_date") or "nil-date"
+            perr(f"DEBUG vservice[{vservice}] vid [{vid}] vdate [{vdate}]")
+            filedir = f"{vservice}" + FNAMESEP + f"{vid}"
+            vtitle = vinfo.get("title") or "nil-title"
+            vtitle = vtitle.strip()
+            vtitle = sanitize_filename(vtitle)
             vtitle = FNAMESEP.join(vtitle.split()[:TitleWordsN])
-            filename = f"{vid}" + "/" + f"{vdate}" + FNAMESEP + sanitize_filename(vtitle)
-            vservice = vinfo.get("extractor_key", "nil-service")
-            if vservice != "Youtube": filename = f"{vservice}" + FNAMESEP + filename
+            vtitle = vtitle[:TitleCharsMax]
+            filename = f"{vdate}" + FNAMESEP + vtitle
+            filename = os.path.join(filedir, filename)
 
             filename += ".."
             if urlpath.startswith("/info/"): filename += "json"
